@@ -1,8 +1,10 @@
 import { browser } from 'wxt/browser';
+import { showPayWallCard } from '@/ui/card';
 import { findBanner, isVisible, readFrame, type Banner } from './banner';
 import { hide, undoHide } from './hide';
 import type { EngineState, FrameFinding, RainyOrder, RainyRequest, Weather } from './messages';
-import type { Settings } from './settings';
+import { probeSettings } from './probe';
+import { getSettings, saveSettings, siteOf, withItem, type Settings } from './settings';
 import { judge } from './text';
 
 /** Banners tend to turn up in the first moments of a page, though some wait for a while. */
@@ -60,18 +62,37 @@ export function watchPage(settings: Settings) {
     setWeather('hidden');
   };
 
-  const stop = watch(() => {
-    if (engineBusy()) return;
+  const callOut = async () => {
+    if (weather === 'paywall') return;
+    setWeather('paywall');
+    const site = siteOf(location.href);
+    if (!site || settings.stayedSites.includes(site)) return;
+    if ((await showPayWallCard()) === 'leave') return leave();
+    const { stayedSites } = await getSettings();
+    await saveSettings({ stayedSites: withItem(stayedSites, site) });
+  };
+
+  const settle = (verdict: FrameFinding['verdict'], element: HTMLElement) => {
+    if (verdict === 'banner') clear(element);
+    else if (verdict === 'paywall') void callOut();
+    else setWeather('unsure');
+  };
+
+  const settleOnce = makeSettler(findBanner, settings);
+
+  const stop = watch(async () => {
+    if (engineBusy() || weather === 'paywall') return;
     const banner = findBanner();
     if (!banner || !waitedLongEnough(banner.element)) return;
-    if (verdictOn(banner) === 'banner') clear(banner.element);
+    const verdict = await settleOnce(banner);
+    if (verdict) settle(verdict, banner.element);
   });
 
   /** A banner in a frame of its own: hide the floating box that holds the frame. */
   const onFinding = ({ verdict, url }: FrameFinding) => {
     const frame = [...document.querySelectorAll('iframe')].find((candidate) => candidate.src === url && isVisible(candidate));
     if (!frame || engineBusy() || !waitedLongEnough(frame)) return;
-    if (verdict === 'banner') clear(floatingFrame(frame));
+    settle(verdict, floatingFrame(frame));
   };
 
   browser.runtime.onMessage.addListener((order: RainyOrder) => {
@@ -95,7 +116,32 @@ export function watchPage(settings: Settings) {
   });
 }
 
-const verdictOn = (banner: Banner) => judge(banner.text, banner.buttons.map(({ kind }) => kind));
+/**
+ * Turns a banner into a verdict, opening its settings screen once if that's what it takes.
+ * Gives null while that's going on, or when it ended with the cookies rejected.
+ */
+function makeSettler(reread: () => Banner | null, { mode }: Pick<Settings, 'mode'>) {
+  let probed: FrameFinding['verdict'] | 'rejected' | 'probing' | undefined;
+  return async (banner: Banner): Promise<FrameFinding['verdict'] | null> => {
+    if (probed) return probed === 'probing' || probed === 'rejected' ? null : probed;
+    const verdict = judge(banner.text, banner.buttons.map(({ kind }) => kind));
+    if (verdict !== 'maybe-paywall') return verdict;
+    if (mode === 'hide') return 'unsure';
+    probed = 'probing';
+    probed = await probeSettings(banner, reread);
+    if (probed === 'rejected') {
+      void tell({ type: 'rainy:engine', state: 'rejected' });
+      return null;
+    }
+    return probed;
+  };
+}
+
+/** Back to wherever the user came from. A tab that started here has nowhere to go back to, so it closes. */
+function leave() {
+  if (history.length > 1) history.back();
+  else void tell({ type: 'rainy:close-tab' });
+}
 
 function floatingFrame(frame: HTMLElement): HTMLElement {
   let box = frame;
@@ -106,15 +152,12 @@ function floatingFrame(frame: HTMLElement): HTMLElement {
 }
 
 /** A frame inside the page: only reports what it sees. The top frame acts on it. */
-export function watchFrame() {
+export function watchFrame(settings: Settings) {
   if (window.parent !== window.top) return;
-  watch(() => {
+  const settleOnce = makeSettler(readFrame, settings);
+  watch(async () => {
     const banner = readFrame();
-    if (!banner) return;
-    const verdict = verdictOn(banner);
-    void tell({
-      type: 'rainy:finding',
-      finding: { url: location.href, verdict: verdict === 'maybe-paywall' ? 'unsure' : verdict },
-    });
+    const verdict = banner && (await settleOnce(banner));
+    if (verdict) void tell({ type: 'rainy:finding', finding: { url: location.href, verdict } });
   });
 }

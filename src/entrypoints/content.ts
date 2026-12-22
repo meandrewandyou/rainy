@@ -12,7 +12,7 @@ export default defineContentScript({
     startEngine();
 
     if (window !== window.top) {
-      watchFrame();
+      watchFrame(await getSettings());
       return;
     }
     await browser.runtime.sendMessage({ type: 'rainy:start' }).catch(() => {});

@@ -4,7 +4,9 @@ export type Weather =
   | 'working'
   | 'rejected'
   | 'hidden'
-  | 'paywall';
+  | 'paywall'
+  /** There's a banner, but it's too unusual to touch. */
+  | 'unsure';
 
 export interface PageStatus {
   weather: Weather;
