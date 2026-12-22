@@ -1,6 +1,6 @@
 import { clicksOn, expect, SITE, test, weatherOf } from './fixtures';
 
-for (const name of ['onetrust', 'unknown-reject']) {
+for (const name of ['onetrust', 'unknown-reject', 'appconsent']) {
   test(`rejects on ${name}`, async ({ context, worker }) => {
     const page = await context.newPage();
     await page.goto(`${SITE}/${name}.html`);

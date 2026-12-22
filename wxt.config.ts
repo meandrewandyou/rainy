@@ -20,12 +20,12 @@ export default defineConfig({
           browser_specific_settings: {
             gecko: {
               id: 'rainy@rainy.extension',
-              // 128 is the first version that can run scripts in the page's own world
-              strict_min_version: '128.0',
+              // the first version that shows people the data collection answer below
+              strict_min_version: '140.0',
               data_collection_permissions: { required: ['none'] },
             },
           },
         }
-      : { minimum_chrome_version: '116' }),
+      : { minimum_chrome_version: '120' }),
   }),
 });

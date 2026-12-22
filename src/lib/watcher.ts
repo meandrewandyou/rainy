@@ -1,12 +1,13 @@
 import { browser } from 'wxt/browser';
 import { showPayWallCard } from '@/ui/card';
 import { findBanner, isVisible, readFrame, type Banner } from './banner';
+import { press } from './guard';
 import { hide, undoHide } from './hide';
 import type { EngineState, FrameFinding, RainyOrder, RainyRequest, Weather } from './messages';
 import { pick, undoPicked } from './picked';
 import { probeSettings } from './probe';
 import { getSettings, saveSettings, siteOf, withItem, type Settings } from './settings';
-import { judge } from './text';
+import { isConsentText, judge, statesPrice } from './text';
 
 /** Banners tend to turn up in the first moments of a page, though some wait for a while. */
 const WATCH_FOR = 45_000;
@@ -38,7 +39,7 @@ function watch(check: () => void) {
 }
 
 /** The top frame: decides what happens to whatever banner is on screen. */
-export function watchPage(settings: Settings) {
+export function watchPage(settings: Settings, tolled: boolean) {
   let weather: Weather = 'clear';
   let engine: { state: EngineState | 'idle'; since: number } = { state: 'idle', since: 0 };
   let seen: { element: HTMLElement; since: number } | null = null;
@@ -68,7 +69,7 @@ export function watchPage(settings: Settings) {
     setWeather('paywall');
     const site = siteOf(location.href);
     if (!site || settings.stayedSites.includes(site)) return;
-    if ((await showPayWallCard()) === 'leave') return leave();
+    if ((await showPayWallCard()) === 'leave') return leave(tolled);
     const { stayedSites } = await getSettings();
     await saveSettings({ stayedSites: withItem(stayedSites, site) });
   };
@@ -79,7 +80,7 @@ export function watchPage(settings: Settings) {
     else setWeather('unsure');
   };
 
-  const settleOnce = makeSettler(findBanner, settings);
+  const settleOnce = makeSettler(findBanner, settings, tolled);
 
   const stop = watch(async () => {
     if (engineBusy() || weather === 'paywall') return;
@@ -91,7 +92,7 @@ export function watchPage(settings: Settings) {
 
   /** A banner in a frame of its own: hide the floating box that holds the frame. */
   const onFinding = ({ verdict, url }: FrameFinding) => {
-    const frame = [...document.querySelectorAll('iframe')].find((candidate) => candidate.src === url && isVisible(candidate));
+    const frame = [...document.querySelectorAll('iframe')].find((candidate) => isVisible(candidate) && shows(candidate, url));
     if (!frame || engineBusy() || !waitedLongEnough(frame)) return;
     settle(verdict, floatingFrame(frame));
   };
@@ -99,10 +100,19 @@ export function watchPage(settings: Settings) {
   browser.runtime.onMessage.addListener((order: RainyOrder) => {
     switch (order.type) {
       case 'rainy:engine':
+        if (weather === 'paywall') break;
         engine = { state: order.state, since: Date.now() };
         if (order.state === 'busy') setWeather('working');
         else if (order.state === 'failed') setWeather('clear');
         else setWeather(order.state);
+        if (order.state === 'rejected') {
+          const handsOn = (event: Event) => {
+            if (!event.isTrusted) return;
+            window.removeEventListener('pointerdown', handsOn, true);
+            void tell({ type: 'rainy:hands-on' });
+          };
+          window.addEventListener('pointerdown', handsOn, true);
+        }
         break;
       case 'rainy:finding':
         onFinding(order.finding);
@@ -126,15 +136,29 @@ export function watchPage(settings: Settings) {
 }
 
 /**
- * Turns a banner into a verdict, opening its settings screen once if that's what it takes.
+ * Turns a banner into a verdict. Presses its reject button if it has one, and opens its settings
+ * screen once if that's what it takes to be sure.
  * Gives null while that's going on, or when it ended with the cookies rejected.
  */
-function makeSettler(reread: () => Banner | null, { mode }: Pick<Settings, 'mode'>) {
+function makeSettler(reread: () => Banner | null, { mode }: Settings, tolled: boolean) {
   let probed: FrameFinding['verdict'] | 'rejected' | 'probing' | undefined;
+  let pressed = false;
   return async (banner: Banner): Promise<FrameFinding['verdict'] | null> => {
+    if (tolled) return 'paywall';
     if (probed) return probed === 'probing' || probed === 'rejected' ? null : probed;
     const verdict = judge(banner.text, banner.buttons.map(({ kind }) => kind));
+    const rejects = banner.buttons.filter(({ kind }) => kind === 'reject');
+    if (verdict === 'banner' && mode === 'reject' && rejects.length === 1 && !pressed) {
+      // the engine had its chance, but there's a plain "no" right here
+      pressed = true;
+      // report first: a banner in a frame takes this script down with it
+      await tell({ type: 'rainy:engine', state: 'rejected' });
+      press(rejects[0]!.element);
+      return null;
+    }
     if (verdict !== 'maybe-paywall') return verdict;
+    // a frame's settings open in yet another frame, out of reach, so go by what the wall says about itself
+    if (window !== window.top) return statesPrice(banner.text) ? 'paywall' : 'unsure';
     if (mode === 'hide') return 'unsure';
     probed = 'probing';
     probed = await probeSettings(banner, reread);
@@ -147,9 +171,17 @@ function makeSettler(reread: () => Banner | null, { mode }: Pick<Settings, 'mode
 }
 
 /** Back to wherever the user came from. A tab that started here has nowhere to go back to, so it closes. */
-function leave() {
-  if (history.length > 1) history.back();
+function leave(tolled: boolean) {
+  // the payment page is behind us now, so going back one step would land on the wall again
+  if (tolled) void tell({ type: 'rainy:go-back' });
+  else if (history.length > 1) history.back();
   else void tell({ type: 'rainy:close-tab' });
+}
+
+/** Frames written straight into the page all share the address about:srcdoc, so tell those apart by what's in them. */
+function shows(frame: HTMLIFrameElement, url: string): boolean {
+  if (!url.startsWith('about:')) return frame.src === url;
+  return isConsentText(frame.contentDocument?.body?.innerText ?? '');
 }
 
 function floatingFrame(frame: HTMLElement): HTMLElement {
@@ -161,12 +193,16 @@ function floatingFrame(frame: HTMLElement): HTMLElement {
 }
 
 /** A frame inside the page: only reports what it sees. The top frame acts on it. */
-export function watchFrame(settings: Settings) {
+export function watchFrame(settings: Settings, tolled: boolean) {
   if (window.parent !== window.top) return;
-  const settleOnce = makeSettler(readFrame, settings);
+  const settleOnce = makeSettler(readFrame, settings, tolled);
+  let since = 0;
   watch(async () => {
     const banner = readFrame();
-    const verdict = banner && (await settleOnce(banner));
+    if (!banner) return;
+    since ||= Date.now();
+    if (settings.mode === 'reject' && Date.now() - since < HEAD_START) return;
+    const verdict = await settleOnce(banner);
     if (verdict) void tell({ type: 'rainy:finding', finding: { url: location.href, verdict } });
   });
 }

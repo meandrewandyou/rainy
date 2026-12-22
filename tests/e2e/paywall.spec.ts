@@ -3,15 +3,16 @@ import { clicksOn, expect, OTHER_SITE, SITE, test, weatherOf } from './fixtures'
 
 const card = (page: Page) => page.getByRole('alertdialog', { name: 'Rainy' });
 
-for (const name of ['paywall', 'paywall-german', 'paywall-settings', 'paywall-framed', 'paywall-modal']) {
+for (const name of ['paywall', 'paywall-german', 'paywall-trial', 'paywall-settings', 'paywall-framed', 'paywall-framed-settings', 'paywall-sourcepoint', 'paywall-modal']) {
   test(`calls out ${name} and leaves it alone`, async ({ context, worker }) => {
     const page = await context.newPage();
     await page.goto(`${SITE}/${name}.html`);
     await expect(card(page)).toContainText('pay to reject the cookies');
     await expect.poll(() => weatherOf(worker, page)).toBe('paywall');
-    await expect(page.locator(name === 'paywall-framed' ? '#holder' : '#zz1')).toBeVisible();
+    await expect(page.locator(/framed|sourcepoint/.test(name) ? '#holder' : '#zz1')).toBeVisible();
     expect(await clicksOn(page)).not.toContain('accept');
     expect(await clicksOn(page)).not.toContain('pay');
+    if (name === 'paywall-sourcepoint') expect(await clicksOn(page)).toEqual([]);
     // proves the card can really be clicked, even over a modal
     await card(page).getByRole('button', { name: 'Stay anyway' }).click();
     await expect(card(page)).toBeHidden();
@@ -56,4 +57,23 @@ test('"Get me out of here" closes a tab with nowhere to go back to', async ({ co
   const closed = page.waitForEvent('close');
   await card(page).getByRole('button', { name: 'Get me out of here' }).click();
   await closed;
+});
+
+test('stays quiet when settings offer a "Reject" per purpose', async ({ context, worker }) => {
+  const page = await context.newPage();
+  await page.goto(`${SITE}/paywall-per-purpose.html`);
+  await expect.poll(() => weatherOf(worker, page)).toBe('unsure');
+  await expect(card(page)).toBeHidden();
+  await expect(page.locator('#zz1')).toBeVisible();
+  expect(await clicksOn(page)).toEqual(['settings']);
+});
+
+test('comes back from a refusal that leads to a payment page', async ({ context, worker }) => {
+  const page = await context.newPage();
+  await page.goto(`${SITE}/toll.html`);
+  await expect(card(page)).toBeVisible();
+  await expect(page).toHaveURL(/toll/);
+  await expect(page.locator('#zz1')).toBeVisible();
+  await expect.poll(() => weatherOf(worker, page)).toBe('paywall');
+  expect(await clicksOn(page)).toEqual([]);
 });

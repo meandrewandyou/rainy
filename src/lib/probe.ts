@@ -1,3 +1,4 @@
+import { holdEngine, press } from './guard';
 import { queryDeep, isVisible, type Banner } from './banner';
 
 const SCREEN_CHANGE = 1500;
@@ -15,19 +16,24 @@ export async function probeSettings(banner: Banner, reread: () => Banner | null)
   // a link to another page can't be followed without leaving this one
   if (!opener || leadsAway(opener)) return 'unsure';
 
-  opener.click();
+  // the engine would take the screen we're about to open for a banner of its own
+  holdEngine();
+  press(opener);
   await wait(SCREEN_CHANGE);
 
   const screen = reread();
   if (!screen) return 'unsure';
-  const reject = screen.buttons.find(({ kind }) => kind === 'reject')?.element;
-  if (reject) {
-    reject.click();
+  const rejects = screen.buttons.filter(({ kind }) => kind === 'reject');
+  // several of them means one per purpose, and some purposes may not have one
+  if (rejects.length > 1) return 'unsure';
+  if (rejects[0]) {
+    press(rejects[0].element);
     return 'rejected';
   }
   // switches may well be a free way out, just not one we can use with confidence
   const hasSwitches = queryDeep(screen.element, SWITCHES).some(isVisible);
-  screen.buttons.find(({ element }) => BACK.test(element.innerText.trim()))?.element.click();
+  const back = screen.buttons.find(({ element }) => BACK.test(element.innerText.trim()))?.element;
+  if (back) press(back);
   return hasSwitches ? 'unsure' : 'paywall';
 }
 

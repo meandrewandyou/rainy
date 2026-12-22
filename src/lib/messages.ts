@@ -22,12 +22,23 @@ export interface FrameFinding {
 
 export type EngineState = 'busy' | 'rejected' | 'hidden' | 'failed';
 
+export interface StartReply {
+  /** Refusing cookies here is known to lead to a payment page. */
+  tolled: boolean;
+  /** Set when this page is that payment page: where the tab was before. */
+  turnBackTo?: string;
+}
+
 /** To the background. */
 export type RainyRequest =
+  /** Answered with a StartReply. */
   | { type: 'rainy:start' }
+  /** The user has started using the page after a rejection. */
+  | { type: 'rainy:hands-on' }
   | { type: 'rainy:status'; status: PageStatus }
   | { type: 'rainy:finding'; finding: FrameFinding }
   | { type: 'rainy:engine'; state: EngineState }
+  | { type: 'rainy:go-back' }
   | { type: 'rainy:close-tab' };
 
 /** To the page's top frame. */

@@ -2,9 +2,10 @@ import { browser, type Browser } from 'wxt/browser';
 import { evalSnippets, filterCompactRules } from '@duckduckgo/autoconsent';
 import type { Config, ContentScriptMessage, IndexedCMPRuleset } from '@duckduckgo/autoconsent';
 import compactRules from '@duckduckgo/autoconsent/rules/compact-rules.json';
-import type { RainyOrder, RainyRequest } from '@/lib/messages';
+import type { RainyOrder, RainyRequest, StartReply } from '@/lib/messages';
 import { getSettings, siteOf } from '@/lib/settings';
 import { forgetStatus, setStatus } from '@/lib/status';
+import { dropRefusal, isTolled, noteRefusal, wayBackFromToll } from '@/lib/toll';
 
 const rules = compactRules as unknown as IndexedCMPRuleset;
 
@@ -15,16 +16,32 @@ const engineConfig: Partial<Config> = {
   heuristicMode: 'reject',
   enableHeuristicHitTest: true,
   detectMultipleCmps: true,
+  // hides every Sourcepoint pop-up, pay walls included, and reports it as a rejection
+  disabledCmps: ['sourcepoint-top'],
 };
 
 export default defineBackground(() => {
-  browser.runtime.onMessage.addListener((message: RainyRequest | ContentScriptMessage, sender) => {
+  browser.runtime.onMessage.addListener((message: RainyRequest | ContentScriptMessage, sender, reply) => {
     const tabId = sender.tab?.id;
     if (tabId === undefined || sender.id !== browser.runtime.id) return;
+    if (message.type === 'rainy:start') {
+      void start(tabId, sender).then(reply);
+      return true; // keeps the channel open for the reply
+    }
     void handle(message, tabId, sender);
   });
-  browser.tabs.onRemoved.addListener((tabId) => void forgetStatus(tabId));
+  browser.tabs.onRemoved.addListener((tabId) => {
+    void forgetStatus(tabId);
+    void dropRefusal(tabId);
+  });
 });
+
+async function start(tabId: number, { frameId, url = '', tab }: Browser.runtime.MessageSender): Promise<StartReply> {
+  if (frameId !== 0) return { tolled: await isTolled(tab?.url) };
+  await setStatus(tabId, { weather: 'clear' });
+  const turnBackTo = await wayBackFromToll(tabId, url);
+  return { tolled: await isTolled(url), turnBackTo };
+}
 
 async function handle(message: RainyRequest | ContentScriptMessage, tabId: number, sender: Browser.runtime.MessageSender) {
   const { frameId = 0, url = '' } = sender;
@@ -36,8 +53,9 @@ async function handle(message: RainyRequest | ContentScriptMessage, tabId: numbe
       const { mode, offSites } = await getSettings();
       const mainFrame = frameId === 0;
       // frames follow the site they're shown on, not the site they come from
-      const site = siteOf(mainFrame ? url : sender.tab?.url);
-      const enabled = mode === 'reject' && !(site && offSites.includes(site));
+      const siteUrl = mainFrame ? url : sender.tab?.url;
+      const site = siteOf(siteUrl);
+      const enabled = mode === 'reject' && !(site && offSites.includes(site)) && !(await isTolled(siteUrl));
       await toFrame({
         type: 'initResp',
         config: { ...engineConfig, enabled },
@@ -55,16 +73,23 @@ async function handle(message: RainyRequest | ContentScriptMessage, tabId: numbe
       await toFrame({ type: 'evalResp', id: message.id, result });
       break;
     }
-    case 'rainy:start':
-      await setStatus(tabId, { weather: 'clear' });
+    case 'rainy:hands-on':
+      await dropRefusal(tabId);
       break;
     case 'rainy:status':
       await setStatus(tabId, message.status);
       break;
     case 'rainy:engine':
+      if (message.state === 'rejected') await noteRefusal(tabId, sender.tab?.url ?? '');
+      await toFrame(message satisfies RainyOrder, 0);
+      break;
     case 'rainy:finding':
       // the top frame decides what happens to the page as a whole
       await toFrame(message satisfies RainyOrder, 0);
+      break;
+    case 'rainy:go-back':
+      // unlike history.back(), this skips pages that only redirected
+      await browser.tabs.goBack(tabId).catch(() => closeTab(tabId));
       break;
     case 'rainy:close-tab':
       await closeTab(tabId);

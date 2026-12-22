@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser';
 import { startEngine } from '@/lib/engine';
+import type { StartReply } from '@/lib/messages';
 import { hidePicked } from '@/lib/picked';
 import { getSettings, siteOf } from '@/lib/settings';
 import { watchFrame, watchPage } from '@/lib/watcher';
@@ -8,18 +9,30 @@ export default defineContentScript({
   matches: ['http://*/*', 'https://*/*'],
   runAt: 'document_start',
   allFrames: true,
+  // some tools write their banner straight into a frame that has no address of its own
+  matchOriginAsFallback: true,
   async main() {
     // the background decides whether the engine may run here, so it can start right away
     startEngine();
 
+    const checkIn = async (): Promise<StartReply> =>
+      (await browser.runtime.sendMessage({ type: 'rainy:start' }).catch(() => undefined)) ?? { tolled: false };
+    const [{ tolled, turnBackTo }, settings] = await Promise.all([checkIn(), getSettings()]);
+
     if (window !== window.top) {
-      watchFrame(await getSettings());
+      watchFrame(settings, tolled);
       return;
     }
-    await browser.runtime.sendMessage({ type: 'rainy:start' }).catch(() => {});
-    const settings = await getSettings();
+    if (turnBackTo) {
+      location.replace(turnBackTo);
+      return;
+    }
+    // going back can bring the page back as it was, from before we knew better
+    window.addEventListener('pageshow', async (event) => {
+      if (event.persisted && !tolled && (await checkIn()).tolled) location.reload();
+    });
     if (settings.offSites.includes(siteOf(location.href) ?? '')) return;
     void hidePicked();
-    watchPage(settings);
+    watchPage(settings, tolled);
   },
 });

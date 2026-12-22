@@ -12,12 +12,20 @@ const PAY = [
   /\bs['’]?abonner\b|\babonner\b|\babonnez\b|\bje m['’]?abonne\b|\bpayer\b|\bsans publicités?\b/,
   /\babbona(?:ti|rsi|mento)\b|\bpaga(?:re)?\b|\bsenza pubblicità/,
   /\bsuscr[ií]b\w*|\bsuscripci[oó]n\b|\bpagar\b|\bsin publicidad/,
+  // on a consent wall, a trial is always the start of a subscription
+  /\b(?:jetzt|kostenlos|kostenfrei|gratis)\b.*\btesten\b|\bfree trial\b|\bstart (?:your |my )?trial\b|\bessai gratuit\b|\bprova gratuita\b|\bprueba grat/,
   /(?:[€$£]|\b(?:eur|euros?|usd|gbp|chf)\b)\s?\d|\d\s?(?:[€$£]|(?:eur|euros?|usd|gbp|chf)\b)/,
 ];
 
 /** "Already a subscriber? Log in" and newsletter sign-ups mention subscribing without selling a way out. */
 const NOT_PAY =
   /\b(?:log ?in|sign ?in|already|newsletter|anmelden|einloggen|bereits|connecter|connexion|d[eé]j[aà]|accedi|gi[aà] abbonat|iniciar sesi[oó]n|ya (?:soy|eres))\b/;
+
+const SIGN_IN =
+  /\b(?:log ?in|sign ?in|sign ?up|register|anmelden|einloggen|registrieren|se connecter|connexion|s'inscrire|accedi|registrati|iniciar sesi[oó]n|reg[ií]strate)\b/;
+
+/** Selling something in the small print, even when no button says so. */
+const MENTIONS_SALE = /\bsubscri(?:be|ption)\b|\babos?\b|\babonne(?:ment|nt|r)\w*|\babbona\w+|\bsuscri\w+/i;
 
 const ACCEPT =
   /\b(?:accept|agree|allow all|consent|akzeptier\w*|zustimm\w*|einwillig\w*|einverstanden|accepter|j['’]?accepte|accett\w*|acconsent\w*|acept\w*|consentir)\b|\bmit werbung\b|\bwith (?:ads|advertising)\b|\bavec publicit/;
@@ -28,6 +36,12 @@ const REFUSAL =
 /** Ways out that are often plain links in the banner's own sentence rather than buttons. */
 const FREE_WAY_OUT =
   /without accepting|without consent|reject all|decline all|(?:only|just) (?:the )?(?:necessary|essential|required)|(?:necessary|essential|required)(?: cookies)? only|alle ablehnen|ohne (?:einwilligung|zustimmung|zu akzeptieren)|nur (?:notwendige|erforderliche|essenzielle)|sans accepter|tout refuser|senza accettare|rifiuta tutt|solo (?:i )?(?:necessari|cookie tecnici)|sin aceptar|rechazar tod|solo (?:las )?necesarias/i;
+
+/** The wall's own words for "going without tracking costs money". */
+const STATED_PRICE =
+  /(?:\bfee\b|\bpaid\b|\bpay\b|subscri\w+|\babo\w*|kostenpflichtig\w*|entgelt\w*|bezahl\w*|payant\w*|abonn\w+|abbon\w+|suscri\w+|[€$£]).{0,90}\b(?:without|free of|no|ohne|sans|senza|sin)\b.{0,40}(?:track|traceur|tracciament|rastreo|profil)/is;
+
+export const statesPrice = (text: string) => STATED_PRICE.test(text);
 
 const normalise = (text: string) => text.toLowerCase().replace(/’/g, "'").replace(/\s+/g, ' ').trim();
 
@@ -51,6 +65,9 @@ export function isPlainAccept(text: string): boolean {
   return clean.length > 0 && clean.length < 80 && ACCEPT.test(clean) && !REFUSAL.test(clean);
 }
 
+/** Buttons nothing automated has any business pressing: agreeing, paying or signing in. */
+export const isOffLimits = (text: string) => isPlainAccept(text) || isPay(text) || SIGN_IN.test(normalise(text));
+
 export const isConsentText = (text: string) => hasHeuristicPatterns(text, 'popup');
 
 export type Verdict =
@@ -63,8 +80,8 @@ export type Verdict =
   | 'banner';
 
 export function judge(text: string, buttons: ButtonKind[]): Verdict {
-  if (!buttons.includes('pay')) return 'banner';
   if (buttons.includes('reject')) return 'banner';
+  if (!buttons.includes('pay')) return MENTIONS_SALE.test(text) ? 'unsure' : 'banner';
   if (FREE_WAY_OUT.test(text) || !buttons.includes('accept')) return 'unsure';
   return buttons.includes('settings') ? 'maybe-paywall' : 'paywall';
 }
