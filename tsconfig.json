@@ -1,5 +1,5 @@
 {
   "extends": "./.wxt/tsconfig.json",
-  "compilerOptions": { "resolveJsonModule": true, "types": ["node"] },
+  "compilerOptions": { "resolveJsonModule": true, "allowImportingTsExtensions": true, "noEmit": true, "types": ["node"] },
   "exclude": ["node_modules", ".output"]
 }

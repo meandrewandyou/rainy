@@ -1,0 +1,46 @@
+import AutoConsent from '@duckduckgo/autoconsent';
+import type { BackgroundMessage, ContentScriptMessage } from '@duckduckgo/autoconsent';
+import { browser } from 'wxt/browser';
+import { guardClicks } from './guard';
+import type { EngineState, RainyRequest } from './messages';
+
+const ENGINE_REPLIES = ['initResp', 'evalResp'];
+
+/** Runs autoconsent in this frame and reports how it went. */
+export function startEngine() {
+  let clicking = false;
+  let blocked = false;
+
+  const tell = (message: RainyRequest | ContentScriptMessage) => browser.runtime.sendMessage(message).catch(() => {});
+  const report = (state: EngineState) => tell({ type: 'rainy:engine', state });
+
+  guardClicks(
+    () => clicking,
+    () => (blocked = true),
+  );
+
+  const engine = new AutoConsent(async (message: ContentScriptMessage) => {
+    switch (message.type) {
+      case 'init':
+      case 'eval':
+        await tell(message);
+        break;
+      case 'popupFound':
+        clicking = true;
+        blocked = false;
+        await report('busy');
+        break;
+      case 'optOutResult':
+        clicking = false;
+        if (!message.result || blocked) await report('failed');
+        break;
+      case 'autoconsentDone':
+        if (!blocked) await report(message.isCosmetic ? 'hidden' : 'rejected');
+        break;
+    }
+  });
+
+  browser.runtime.onMessage.addListener((message: BackgroundMessage) => {
+    if (ENGINE_REPLIES.includes(message.type)) void engine.receiveMessageCallback(message);
+  });
+}
