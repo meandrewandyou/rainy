@@ -1,16 +1,5 @@
-import type { BrowserContext, Page, Worker } from '@playwright/test';
 import { expect, SITE, test } from './fixtures';
-
-/** Opens the popup as a page of its own, pointed at another tab. */
-export async function openPopup(context: BrowserContext, worker: Worker, extensionId: string, page: Page) {
-  const tabId = await worker.evaluate(async (url) => {
-    const tabs = await (globalThis as any).chrome.tabs.query({});
-    return tabs.find((tab: { url?: string }) => tab.url === url).id as number;
-  }, page.url());
-  const popup = await context.newPage();
-  await popup.goto(`chrome-extension://${extensionId}/popup.html?tab=${tabId}`);
-  return popup;
-}
+import { openPopup } from './popup';
 
 test('popup turns Rainy off for a site, and settings turn it back on', async ({ context, worker, extensionId }) => {
   const page = await context.newPage();

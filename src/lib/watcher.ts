@@ -3,6 +3,7 @@ import { showPayWallCard } from '@/ui/card';
 import { findBanner, isVisible, readFrame, type Banner } from './banner';
 import { hide, undoHide } from './hide';
 import type { EngineState, FrameFinding, RainyOrder, RainyRequest, Weather } from './messages';
+import { pick, undoPicked } from './picked';
 import { probeSettings } from './probe';
 import { getSettings, saveSettings, siteOf, withItem, type Settings } from './settings';
 import { judge } from './text';
@@ -106,9 +107,17 @@ export function watchPage(settings: Settings) {
       case 'rainy:finding':
         onFinding(order.finding);
         break;
+      case 'rainy:pick':
+        void pick().then((done) => {
+          if (!done) return;
+          weather = 'hidden';
+          void tell({ type: 'rainy:status', status: { weather, canUndo: true } });
+        });
+        break;
       case 'rainy:undo':
         stop();
         undoHide();
+        void undoPicked();
         weather = 'clear';
         void tell({ type: 'rainy:status', status: { weather } });
         break;

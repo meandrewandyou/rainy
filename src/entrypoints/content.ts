@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser';
 import { startEngine } from '@/lib/engine';
+import { hidePicked } from '@/lib/picked';
 import { getSettings, siteOf } from '@/lib/settings';
 import { watchFrame, watchPage } from '@/lib/watcher';
 
@@ -18,6 +19,7 @@ export default defineContentScript({
     await browser.runtime.sendMessage({ type: 'rainy:start' }).catch(() => {});
     const settings = await getSettings();
     if (settings.offSites.includes(siteOf(location.href) ?? '')) return;
+    void hidePicked();
     watchPage(settings);
   },
 });

@@ -55,6 +55,11 @@
     needsReload = false;
   }
 
+  async function pick() {
+    await order({ type: 'rainy:pick' });
+    window.close();
+  }
+
   const order = (message: RainyOrder) => browser.tabs.sendMessage(tabId!, message, { frameId: 0 }).catch(() => {});
 </script>
 
@@ -78,8 +83,11 @@
         </div>
         {#if needsReload}
           <button class="button main" onclick={reload}>Reload page to apply</button>
-        {:else if status?.canUndo && !off}
-          <button class="button" onclick={() => order({ type: 'rainy:undo' })}>Show the banner again</button>
+        {:else if !off}
+          {#if status?.canUndo}
+            <button class="button" onclick={() => order({ type: 'rainy:undo' })}>Show the banner again</button>
+          {/if}
+          <button class="button" onclick={pick}>Hide something yourself</button>
         {/if}
       </section>
     {/if}
