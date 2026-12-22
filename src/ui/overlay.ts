@@ -25,7 +25,7 @@ export const OVERLAY_CSS = `
 .glass button:focus-visible { outline: 3px solid #0a5fb4; outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) {
   .glass { animation: arrive .45s cubic-bezier(.2, .9, .3, 1.1); }
-  @keyframes arrive { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes arrive { from { opacity: 0; transform: translateY(var(--from, 14px)); } }
 }`;
 
 /**

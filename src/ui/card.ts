@@ -2,7 +2,8 @@ import { PAY_WALL } from '@/lib/copy';
 import { make, showOverlay } from './overlay';
 
 const CSS = `
-.card { inset: auto 20px 20px auto; width: min(360px, calc(100vw - 40px)); padding: 20px; border-radius: 26px; }
+/* top right, next to the browser's extension buttons, and dropping in from there */
+.card { --from: -14px; inset: 20px 20px auto auto; width: min(360px, calc(100vw - 40px)); padding: 20px; border-radius: 26px; }
 .card p { margin: 0 0 16px; text-wrap: pretty; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }`;
 
