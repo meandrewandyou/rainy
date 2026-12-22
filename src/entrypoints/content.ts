@@ -1,26 +1,23 @@
 import { browser } from 'wxt/browser';
 import { startEngine } from '@/lib/engine';
-import type { EngineState, RainyOrder, RainyRequest, Weather } from '@/lib/messages';
-
-const WEATHER: Record<EngineState, Weather> = {
-  busy: 'working',
-  rejected: 'rejected',
-  hidden: 'hidden',
-  failed: 'clear',
-};
+import { getSettings, siteOf } from '@/lib/settings';
+import { watchFrame, watchPage } from '@/lib/watcher';
 
 export default defineContentScript({
   matches: ['http://*/*', 'https://*/*'],
   runAt: 'document_start',
   allFrames: true,
-  main() {
-    const tell = (message: RainyRequest) => browser.runtime.sendMessage(message).catch(() => {});
-    if (window === window.top) {
-      void tell({ type: 'rainy:start' });
-      browser.runtime.onMessage.addListener((order: RainyOrder) => {
-        if (order.type === 'rainy:engine') void tell({ type: 'rainy:status', status: { weather: WEATHER[order.state] } });
-      });
-    }
+  async main() {
+    // the background decides whether the engine may run here, so it can start right away
     startEngine();
+
+    if (window !== window.top) {
+      watchFrame();
+      return;
+    }
+    await browser.runtime.sendMessage({ type: 'rainy:start' }).catch(() => {});
+    const settings = await getSettings();
+    if (settings.offSites.includes(siteOf(location.href) ?? '')) return;
+    watchPage(settings);
   },
 });
