@@ -2,6 +2,7 @@
   "name": "rainy",
   "description": "Clears cookie pop-ups away. Rejects them when it can, hides them when it can't, and never accepts.",
   "private": true,
+  "license": "MIT",
   "version": "0.1.0",
   "type": "module",
   "repository": {

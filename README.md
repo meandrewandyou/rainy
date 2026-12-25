@@ -79,7 +79,9 @@ To test with a Chromium you already have, set `RAINY_CHROMIUM` to its path.
 
 When Rainy gets a real site wrong, the best fix starts with a sample page in `tests/pages` that behaves the same way.
 
-## Credits
+## License and credits
+
+Rainy is open source under the [MIT License](LICENSE).
 
 Built with [WXT](https://wxt.dev) and [Svelte](https://svelte.dev). Most banners are rejected using DuckDuckGo's
 [autoconsent](https://github.com/duckduckgo/autoconsent), used unmodified under the
