@@ -1,5 +1,5 @@
 import { beforeAll, expect, it } from 'vitest';
-import { selectorFor } from '../../src/lib/selector';
+import { selectorFor } from '../../src/page/selector';
 
 beforeAll(() => {
   globalThis.CSS ??= {} as typeof CSS;

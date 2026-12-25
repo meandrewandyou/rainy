@@ -1,8 +1,8 @@
 import { browser } from 'wxt/browser';
-import { pickElement } from '@/ui/picker';
+import { pickElement } from './overlay/picker';
 import { hide } from './hide';
 import { selectorFor } from './selector';
-import { getSettings, saveSettings, siteOf } from './settings';
+import { getSettings, saveSettings, siteOf } from '@/shared/settings';
 
 const site = siteOf(location.href) ?? '';
 

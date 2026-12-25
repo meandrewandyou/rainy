@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Weather } from '@/lib/messages';
+  import type { Weather } from '@/shared/messages';
 
   let { weather = 'clear' }: { weather?: Weather | 'off' } = $props();
 

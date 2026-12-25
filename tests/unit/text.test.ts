@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyButton, isOffLimits, isConsentText, isPlainAccept, judge, statesPrice } from '../../src/lib/text';
+import { classifyButton, isOffLimits, isConsentText, isPlainAccept, judge, statesPrice } from '../../src/page/text';
 
 describe('classifyButton', () => {
   it.each([

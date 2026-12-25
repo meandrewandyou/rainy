@@ -1,12 +1,12 @@
 import { browser } from 'wxt/browser';
-import { showPayWallCard } from '@/ui/card';
+import { showPayWallCard } from './overlay/card';
 import { findBanner, isVisible, readFrame, type Banner } from './banner';
 import { press } from './guard';
 import { hide, undoHide } from './hide';
-import type { EngineState, FrameFinding, RainyOrder, RainyRequest, Weather } from './messages';
+import type { EngineState, FrameFinding, RainyOrder, RainyRequest, Weather } from '@/shared/messages';
 import { pick, undoPicked } from './picked';
 import { probeSettings } from './probe';
-import { getSettings, saveSettings, siteOf, withItem, type Settings } from './settings';
+import { getSettings, saveSettings, siteOf, withItem, type Settings } from '@/shared/settings';
 import { isConsentText, judge, statesPrice } from './text';
 
 /** Banners tend to turn up in the first moments of a page, though some wait for a while. */

@@ -2,10 +2,10 @@ import { browser, type Browser } from 'wxt/browser';
 import { evalSnippets, filterCompactRules } from '@duckduckgo/autoconsent';
 import type { Config, ContentScriptMessage, IndexedCMPRuleset } from '@duckduckgo/autoconsent';
 import compactRules from '@duckduckgo/autoconsent/rules/compact-rules.json';
-import type { RainyOrder, RainyRequest, StartReply } from '@/lib/messages';
-import { getSettings, siteOf } from '@/lib/settings';
-import { forgetStatus, setStatus } from '@/lib/status';
-import { dropRefusal, isTolled, noteRefusal, wayBackFromToll } from '@/lib/toll';
+import type { RainyOrder, RainyRequest, StartReply } from '@/shared/messages';
+import { getSettings, siteOf } from '@/shared/settings';
+import { forgetStatus, setStatus } from '@/shared/status';
+import { dropRefusal, isTolled, noteRefusal, wayBackFromToll } from '@/background/toll';
 
 const rules = compactRules as unknown as IndexedCMPRuleset;
 

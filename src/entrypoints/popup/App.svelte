@@ -1,8 +1,8 @@
 <script lang="ts">
   import { browser } from 'wxt/browser';
-  import type { PageStatus, RainyOrder, Weather } from '@/lib/messages';
-  import { siteOf, withItem, withoutItem } from '@/lib/settings';
-  import { getStatus, onStatusChange } from '@/lib/status';
+  import type { PageStatus, RainyOrder, Weather } from '@/shared/messages';
+  import { siteOf, withItem, withoutItem } from '@/shared/settings';
+  import { getStatus, onStatusChange } from '@/shared/status';
   import Sky from '@/ui/Sky.svelte';
   import Switch from '@/ui/Switch.svelte';
   import { liveSettings } from '@/ui/settings.svelte';

@@ -1,5 +1,5 @@
 import { defineConfig } from 'wxt';
-import { alias } from './autoconsent.alias.ts';
+import { alias } from './config/autoconsent.ts';
 
 export default defineConfig({
   srcDir: 'src',

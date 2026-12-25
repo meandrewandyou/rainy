@@ -74,11 +74,14 @@ attaches the builds to a new release.
 
 | Where | What |
 | --- | --- |
-| `src/entrypoints` | The background script, the script that runs on pages, the popup and the settings page |
-| `src/lib/watcher.ts` | Decides what happens to a banner: reject, hide or call out |
-| `src/lib/text.ts` | Reads banners and buttons, in every supported language |
-| `src/lib/guard.ts` | Holds the engine to "never accept" |
-| `src/lib/copy.ts` | The pay-wall card's words |
+| `src/entrypoints` | Where the browser starts each part: background, page script, popup, settings page |
+| `src/page` | Everything that runs on web pages. `watcher.ts` decides what happens to a banner, `text.ts` reads it, `guard.ts` holds the engine to "never accept" |
+| `src/page/overlay` | What Rainy draws on top of a page: the pay-wall card, its words in `copy.ts`, and the picker |
+| `src/background` | Notices refusals that lead to a payment page |
+| `src/shared` | Settings, page status and messages, used by all parts |
+| `src/ui` | The look and the pieces of the popup and settings page |
+| `config` | Builds autoconsent from its sources |
+| `tests/unit`, `tests/e2e`, `tests/firefox` | Tests for the text rules, for Chromium and for Firefox |
 | `tests/pages` | Sample banners and pay walls used by the browser tests |
 
 When Rainy gets a real site wrong, the best fix starts with a sample page in `tests/pages` that behaves the same way.

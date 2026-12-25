@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser';
-import { DEFAULTS, getSettings, saveSettings, type Settings } from '@/lib/settings';
+import { DEFAULTS, getSettings, saveSettings, type Settings } from '@/shared/settings';
 
 /** Settings that stay in step with storage, whichever Rainy page changes them. */
 export function liveSettings() {

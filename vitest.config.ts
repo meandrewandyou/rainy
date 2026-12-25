@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitest/config';
-import { alias } from './autoconsent.alias.ts';
+import { alias } from './config/autoconsent.ts';
 
 export default defineConfig({
   resolve: { alias },

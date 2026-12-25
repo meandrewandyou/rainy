@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser';
-import { siteOf, withItem } from './settings';
+import { siteOf, withItem } from '@/shared/settings';
 
 /**
  * Some sites offer a "Continue without accepting" that leads straight to a subscription form.

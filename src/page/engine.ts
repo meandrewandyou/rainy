@@ -2,7 +2,7 @@ import AutoConsent from '@duckduckgo/autoconsent';
 import type { BackgroundMessage, ContentScriptMessage } from '@duckduckgo/autoconsent';
 import { browser } from 'wxt/browser';
 import { guardEngine, holdEngine } from './guard';
-import type { EngineState, RainyRequest } from './messages';
+import type { EngineState, RainyRequest } from '@/shared/messages';
 
 const ENGINE_REPLIES = ['initResp', 'evalResp'];
 

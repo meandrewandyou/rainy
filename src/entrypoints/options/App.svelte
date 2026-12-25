@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { withoutItem, type Mode } from '@/lib/settings';
+  import { withoutItem, type Mode } from '@/shared/settings';
   import Sky from '@/ui/Sky.svelte';
   import { liveSettings } from '@/ui/settings.svelte';
   import '@/ui/sky.css';

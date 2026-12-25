@@ -1,4 +1,4 @@
-import { PAY_WALL } from '@/lib/copy';
+import { PAY_WALL } from './copy';
 import { make, showOverlay } from './overlay';
 
 const CSS = `

@@ -1,9 +1,9 @@
 import { browser } from 'wxt/browser';
-import { startEngine } from '@/lib/engine';
-import type { StartReply } from '@/lib/messages';
-import { hidePicked } from '@/lib/picked';
-import { getSettings, siteOf } from '@/lib/settings';
-import { watchFrame, watchPage } from '@/lib/watcher';
+import { startEngine } from '@/page/engine';
+import type { StartReply } from '@/shared/messages';
+import { hidePicked } from '@/page/picked';
+import { getSettings, siteOf } from '@/shared/settings';
+import { watchFrame, watchPage } from '@/page/watcher';
 
 export default defineContentScript({
   matches: ['http://*/*', 'https://*/*'],

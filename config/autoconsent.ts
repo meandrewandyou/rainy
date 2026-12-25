@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 
 const lib = (file: string) =>
-  fileURLToPath(new URL(`./node_modules/@duckduckgo/autoconsent/lib/${file}`, import.meta.url));
+  fileURLToPath(new URL(`../node_modules/@duckduckgo/autoconsent/lib/${file}`, import.meta.url));
 
 /**
  * The package ships its engine and its text heuristics as two bundles that repeat ~90 KB of patterns.
