@@ -169,6 +169,7 @@ describe('Rainy\'s own pages in Firefox', { concurrency: 1 }, () => {
     await popup.click(button('document', 'Hide something yourself'));
     await page.front();
     await until(() => page.run(`Boolean(${overlay('.bar')})`), Boolean, 'the picker');
+    await sleep(600); // it slides in, and ends up over the middle of the banner
     await page.click('document.querySelector("#inner")');
     await page.click(button(overlay('.bar'), 'Select more'));
     await page.click(button(overlay('.bar'), 'Hide it'));

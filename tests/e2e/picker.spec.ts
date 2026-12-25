@@ -53,3 +53,23 @@ test('Escape cancels, and undo forgets the pick', async ({ context, worker, exte
   await popup.getByRole('button', { name: 'Show the banner again' }).click();
   await expect(page.locator('#promo')).toBeVisible();
 });
+
+test('the picker gets out of the way of a banner beneath it, once', async ({ context, worker, extensionId }) => {
+  const page = await context.newPage();
+  await page.goto(`${SITE}/stubborn.html`);
+  const popup = await openPopup(context, worker, extensionId, page);
+  await popup.getByRole('button', { name: 'Hide something yourself' }).click();
+  const bar = page.getByRole('dialog', { name: 'Rainy' });
+  await expect(bar).toBeVisible();
+  await page.bringToFront();
+  await bar.evaluate((element) => Promise.all(element.getAnimations().map(({ finished }) => finished)));
+
+  const { x, y, width, height } = (await page.locator('#inner').boundingBox())!;
+  await page.mouse.click(x + width / 2, y + height / 2);
+  await expect(bar.getByRole('button', { name: 'Hide it' })).toBeVisible();
+  const { y: top } = (await bar.boundingBox())!;
+  expect(top).toBeLessThan(100);
+  await bar.getByRole('button', { name: 'Cancel' }).click();
+  await expect(bar).toBeHidden();
+  await expect(page.locator('#promo')).toBeVisible();
+});
