@@ -4,7 +4,17 @@
 
 [![CI](https://github.com/meandrewandyou/rainy/actions/workflows/ci.yml/badge.svg)](https://github.com/meandrewandyou/rainy/actions/workflows/ci.yml)
 
-A browser extension that clears cookie pop-ups away, for Chrome, Firefox and Opera.
+A browser extension that clears cookie pop-ups away. Made for Chrome, with early builds for Firefox and Opera.
+
+> [!IMPORTANT]
+> **The Firefox and Opera versions aren't fully usable yet.** Rainy does its job in both, but:
+>
+> - **Firefox** removes Rainy every time it closes, because the build isn't signed by Mozilla yet. You'd have to load
+>   it again after each restart.
+> - **Opera** only runs Rainy as an unpacked extension in Developer mode, and it never updates by itself, because Rainy
+>   isn't in Opera's store. It's also tested by hand, not on every change.
+>
+> Chrome has the same Developer mode and update limits until Rainy is in the Chrome Web Store.
 
 ![Rainy's popup in three states: cookies rejected on a sunny sky, a pay wall on a stormy sky, and the dark theme](docs/popup.png)
 
@@ -26,6 +36,12 @@ Some sites make you pay to refuse cookies. Rainy leaves those alone and tells yo
 That includes sites whose "Continue without accepting" turns out to lead to a payment page. Pay walls are
 recognised in English, German, French, Italian and Spanish.
 
+### Incognito
+
+Chrome keeps extensions out of incognito windows until you allow them. In Rainy's settings, choose "Open browser
+settings" and turn on "Allow in Incognito". Your usual settings apply there. Whatever you change in incognito, such as
+turning Rainy off for a site, is kept in memory only and forgotten when you close your last incognito window.
+
 ### Privacy
 
 Everything happens on your device. Rainy has no servers and no analytics, and collects nothing. It asks for access
@@ -46,8 +62,8 @@ Rainy isn't in the browser stores yet. Download the zip for your browser from th
 afterwards, as the browser runs Rainy from there.
 
 - **Chrome:** open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick the folder.
-- **Opera:** open `opera://extensions` and do the same.
-- **Firefox 140 or newer:** open `about:debugging#/runtime/this-firefox`, choose "Load Temporary Add-on" and pick
+- **Opera (not fully usable yet):** open `opera://extensions` and do the same.
+- **Firefox 140 or newer (not fully usable yet):** open `about:debugging#/runtime/this-firefox`, choose "Load Temporary Add-on" and pick
   `manifest.json` in the folder. Firefox removes it when it closes, because the build isn't signed by Mozilla yet.
 
 Installed this way, Rainy doesn't update itself. To update, replace the folder's contents with a newer release and
@@ -90,6 +106,6 @@ When Rainy gets a real site wrong, the best fix starts with a sample page in `te
 
 Rainy is open source under the [MIT License](LICENSE).
 
-Built with [WXT](https://wxt.dev) and [Svelte](https://svelte.dev). Most banners are rejected using DuckDuckGo's
+Built with [WXT](https://wxt.dev), [Svelte](https://svelte.dev) and [Tailwind CSS](https://tailwindcss.com). Most banners are rejected using DuckDuckGo's
 [autoconsent](https://github.com/duckduckgo/autoconsent), used unmodified under the
 [MPL-2.0](public/licenses/autoconsent-MPL-2.0.txt). Rainy isn't affiliated with or endorsed by DuckDuckGo.
