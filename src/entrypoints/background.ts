@@ -3,9 +3,9 @@ import { evalSnippets, filterCompactRules } from '@duckduckgo/autoconsent';
 import type { Config, ContentScriptMessage, IndexedCMPRuleset } from '@duckduckgo/autoconsent';
 import compactRules from '@duckduckgo/autoconsent/rules/compact-rules.json';
 import type { RainyOrder, RainyRequest, StartReply } from '@/shared/messages';
-import { getSettings, siteOf } from '@/shared/settings';
+import { forgetPrivateSettings, getSettings, saveSettings, siteOf } from '@/shared/settings';
 import { forgetStatus, setStatus } from '@/shared/status';
-import { dropRefusal, isTolled, noteRefusal, wayBackFromToll } from '@/background/toll';
+import { dropRefusal, forgetPrivateTolls, isTolled, noteRefusal, wayBackFromToll } from '@/background/toll';
 
 const rules = compactRules as unknown as IndexedCMPRuleset;
 
@@ -28,34 +28,48 @@ export default defineBackground(() => {
       void start(tabId, sender).then(reply);
       return true; // keeps the channel open for the reply
     }
+    if (message.type === 'rainy:settings') {
+      void getSettings(sender.tab?.incognito).then(reply);
+      return true;
+    }
+    if (message.type === 'rainy:save') {
+      void saveSettings(message.change, sender.tab?.incognito).then(() => reply());
+      return true;
+    }
     void handle(message, tabId, sender);
   });
   browser.tabs.onRemoved.addListener((tabId) => {
     void forgetStatus(tabId);
     void dropRefusal(tabId);
   });
+  browser.windows.onRemoved.addListener(async () => {
+    if ((await browser.windows.getAll()).some(({ incognito }) => incognito)) return;
+    await Promise.all([forgetPrivateSettings(), forgetPrivateTolls()]);
+  });
 });
 
 async function start(tabId: number, { frameId, url = '', tab }: Browser.runtime.MessageSender): Promise<StartReply> {
-  if (frameId !== 0) return { tolled: await isTolled(tab?.url) };
+  const inPrivate = tab?.incognito ?? false;
+  if (frameId !== 0) return { tolled: await isTolled(tab?.url, inPrivate) };
   await setStatus(tabId, { weather: 'clear' });
-  const turnBackTo = await wayBackFromToll(tabId, url);
-  return { tolled: await isTolled(url), turnBackTo };
+  const turnBackTo = await wayBackFromToll(tabId, url, inPrivate);
+  return { tolled: await isTolled(url, inPrivate), turnBackTo };
 }
 
 async function handle(message: RainyRequest | ContentScriptMessage, tabId: number, sender: Browser.runtime.MessageSender) {
   const { frameId = 0, url = '' } = sender;
+  const inPrivate = sender.tab?.incognito ?? false;
   const toFrame = (reply: unknown, target = frameId) =>
     browser.tabs.sendMessage(tabId, reply, { frameId: target }).catch(() => {}); // the page may be gone by now
 
   switch (message.type) {
     case 'init': {
-      const { mode, offSites } = await getSettings();
+      const { mode, offSites } = await getSettings(inPrivate);
       const mainFrame = frameId === 0;
       // frames follow the site they're shown on, not the site they come from
       const siteUrl = mainFrame ? url : sender.tab?.url;
       const site = siteOf(siteUrl);
-      const enabled = mode === 'reject' && !(site && offSites.includes(site)) && !(await isTolled(siteUrl));
+      const enabled = mode === 'reject' && !(site && offSites.includes(site)) && !(await isTolled(siteUrl, inPrivate));
       await toFrame({
         type: 'initResp',
         config: { ...engineConfig, enabled },

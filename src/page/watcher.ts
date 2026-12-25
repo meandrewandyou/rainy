@@ -6,7 +6,8 @@ import { hide, undoHide } from './hide';
 import type { EngineState, FrameFinding, RainyOrder, RainyRequest, Weather } from '@/shared/messages';
 import { pick, undoPicked } from './picked';
 import { probeSettings } from './probe';
-import { getSettings, saveSettings, siteOf, withItem, type Settings } from '@/shared/settings';
+import { getSettings, saveSettings } from './settings';
+import { siteOf, withItem, type Settings } from '@/shared/settings';
 import { isConsentText, judge, statesPrice } from './text';
 
 /** Banners tend to turn up in the first moments of a page, though some wait for a while. */

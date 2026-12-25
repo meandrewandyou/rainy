@@ -15,6 +15,8 @@ export default defineConfig({
       "Clears cookie pop-ups away. Rejects them when it can, hides them when it can't, and never accepts.",
     permissions: ['storage', 'scripting'],
     host_permissions: ['http://*/*', 'https://*/*'],
+    // one Rainy for normal and private windows; what's done in private ones is kept apart in src/shared/settings.ts
+    incognito: 'spanning',
     action: { default_title: 'Rainy' },
     ...(browser === 'firefox'
       ? {

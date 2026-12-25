@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { browser } from 'wxt/browser';
   import { withoutItem, type Mode } from '@/shared/settings';
   import Button from '@/ui/Button.svelte';
   import Sky from '@/ui/Sky.svelte';
@@ -16,6 +17,10 @@
   const autoconsentVersion = dependencies['@duckduckgo/autoconsent'];
   const settings = liveSettings();
   const picked = $derived(Object.entries(settings.value.hiddenBySite));
+
+  // Firefox asks about private windows by itself when Rainy is installed
+  const incognito = import.meta.env.BROWSER === 'firefox' ? undefined : browser.extension.isAllowedIncognitoAccess();
+  const openBrowserSettings = () => browser.tabs.create({ url: `chrome://extensions/?id=${browser.runtime.id}` });
 
   function forgetPicked(site: string) {
     const { [site]: _, ...rest } = settings.value.hiddenBySite;
@@ -85,6 +90,22 @@
         (site) => settings.save({ stayedSites: withoutItem(settings.value.stayedSites, site) }),
       )}
     </section>
+
+    {#await incognito then allowed}
+      {#if allowed !== undefined}
+        <section class="mt-11">
+          <h2 class={HEADING}>Incognito windows</h2>
+          {#if allowed}
+            <p>Rainy works there too. Whatever you change there is forgotten when you close your last incognito window.</p>
+          {:else}
+            <div class="glass flex flex-wrap items-center justify-between gap-4 rounded-3xl p-4.5">
+              <p class="min-w-60 flex-1">Rainy is off there until you allow it. Open its page in your browser's settings and turn on "Allow in Incognito".</p>
+              <Button small onclick={openBrowserSettings}>Open browser settings</Button>
+            </div>
+          {/if}
+        </section>
+      {/if}
+    {/await}
 
     <section class="mt-11 max-w-[62ch] space-y-2.5">
       <h2 class={HEADING}>About</h2>

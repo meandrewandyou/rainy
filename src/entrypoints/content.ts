@@ -2,7 +2,8 @@ import { browser } from 'wxt/browser';
 import { startEngine } from '@/page/engine';
 import type { StartReply } from '@/shared/messages';
 import { hidePicked } from '@/page/picked';
-import { getSettings, siteOf } from '@/shared/settings';
+import { getSettings } from '@/page/settings';
+import { siteOf } from '@/shared/settings';
 import { watchFrame, watchPage } from '@/page/watcher';
 
 export default defineContentScript({

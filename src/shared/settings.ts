@@ -15,13 +15,23 @@ export interface Settings {
 
 export const DEFAULTS: Settings = { mode: 'reject', offSites: [], hiddenBySite: {}, stayedSites: [] };
 
-export async function getSettings(): Promise<Settings> {
-  return (await browser.storage.local.get(DEFAULTS as unknown as Record<string, unknown>)) as unknown as Settings;
+/** Changes made in private windows. Session storage lives in memory, so they never reach the disk. */
+const PRIVATE = 'privateSettings';
+
+const privateChanges = async () => ((await browser.storage.session.get(PRIVATE))[PRIVATE] ?? {}) as Partial<Settings>;
+
+/** For the background and Rainy's own pages. Scripts on web pages use src/page/settings.ts. */
+export async function getSettings(inPrivate = false): Promise<Settings> {
+  const saved = (await browser.storage.local.get(DEFAULTS as unknown as Record<string, unknown>)) as unknown as Settings;
+  return inPrivate ? { ...saved, ...(await privateChanges()) } : saved;
 }
 
-export async function saveSettings(change: Partial<Settings>) {
-  await browser.storage.local.set(change);
+export async function saveSettings(change: Partial<Settings>, inPrivate = false) {
+  if (inPrivate) await browser.storage.session.set({ [PRIVATE]: { ...(await privateChanges()), ...change } });
+  else await browser.storage.local.set(change);
 }
+
+export const forgetPrivateSettings = () => browser.storage.session.remove(PRIVATE);
 
 /** The key a site's preferences are stored under, or null for pages Rainy can't run on. */
 export function siteOf(url: string | undefined): string | null {

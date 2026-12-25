@@ -1,3 +1,5 @@
+import type { Settings } from './settings';
+
 export type Weather =
   /** Nothing to clear on this page. */
   | 'clear'
@@ -33,6 +35,10 @@ export interface StartReply {
 export type RainyRequest =
   /** Answered with a StartReply. */
   | { type: 'rainy:start' }
+  /** From pages in private windows. Answered with their Settings. */
+  | { type: 'rainy:settings' }
+  /** From pages in private windows. Answered once saved. */
+  | { type: 'rainy:save'; change: Partial<Settings> }
   /** The user has started using the page after a rejection. */
   | { type: 'rainy:hands-on' }
   | { type: 'rainy:status'; status: PageStatus }

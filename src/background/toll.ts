@@ -9,7 +9,15 @@ const SOON = 6000;
 const TOLL_GATE = /abonn|abbona|suscri|subscri|checkout|paywall|regist|sign-?up|sign-?in|log-?in|\babo\b/i;
 
 const pendingKey = (tabId: number) => `refused:${tabId}`;
-const TOLLED = 'tolledSites';
+/** Private windows get a list of their own. */
+const tolledKey = (inPrivate: boolean) => (inPrivate ? 'privateTolledSites' : 'tolledSites');
+
+async function tolledSites(inPrivate: boolean): Promise<string[]> {
+  const key = tolledKey(inPrivate);
+  return ((await browser.storage.session.get(key))[key] ?? []) as string[];
+}
+
+export const forgetPrivateTolls = () => browser.storage.session.remove(tolledKey(true));
 
 export const noteRefusal = (tabId: number, url: string) =>
   browser.storage.session.set({ [pendingKey(tabId)]: { url, at: Date.now() } });
@@ -17,13 +25,12 @@ export const noteRefusal = (tabId: number, url: string) =>
 /** For when the user takes over: wherever the page goes next is their own doing. */
 export const dropRefusal = (tabId: number) => browser.storage.session.remove(pendingKey(tabId));
 
-export async function isTolled(url: string | undefined): Promise<boolean> {
-  const { [TOLLED]: tolled = [] } = (await browser.storage.session.get(TOLLED)) as { [TOLLED]?: string[] };
-  return tolled.includes(siteOf(url) ?? '');
+export async function isTolled(url: string | undefined, inPrivate: boolean): Promise<boolean> {
+  return (await tolledSites(inPrivate)).includes(siteOf(url) ?? '');
 }
 
 /** Called as a page starts. If a refusal just sent the tab to a toll gate, gives the address it came from. */
-export async function wayBackFromToll(tabId: number, url: string): Promise<string | undefined> {
+export async function wayBackFromToll(tabId: number, url: string, inPrivate: boolean): Promise<string | undefined> {
   const key = pendingKey(tabId);
   const refusal = (await browser.storage.session.get(key))[key] as { url: string; at: number } | undefined;
   if (!refusal || url === refusal.url) return;
@@ -31,7 +38,6 @@ export async function wayBackFromToll(tabId: number, url: string): Promise<strin
   if (Date.now() - refusal.at > SOON || !TOLL_GATE.test(url) || TOLL_GATE.test(refusal.url)) return;
   const site = siteOf(refusal.url);
   if (!site) return;
-  const { [TOLLED]: tolled = [] } = (await browser.storage.session.get(TOLLED)) as { [TOLLED]?: string[] };
-  await browser.storage.session.set({ [TOLLED]: withItem(tolled, site) });
+  await browser.storage.session.set({ [tolledKey(inPrivate)]: withItem(await tolledSites(inPrivate), site) });
   return refusal.url;
 }

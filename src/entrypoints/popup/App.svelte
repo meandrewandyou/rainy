@@ -20,7 +20,9 @@
     elsewhere: ['Nothing to do here', 'Rainy works on websites, not on browser pages.'],
   };
 
-  const settings = liveSettings();
+  const opened = findTab();
+  const inPrivate = opened.then((tab) => tab?.incognito ?? false);
+  const settings = liveSettings(inPrivate);
   let tabId = $state<number>();
   let site = $state<string | null>(null);
   let status = $state<PageStatus>();
@@ -30,10 +32,14 @@
   const off = $derived(site !== null && settings.value.offSites.includes(site));
   const news = $derived(site === null ? 'elsewhere' : off ? 'off' : (status?.weather ?? 'clear'));
 
-  async function load() {
+  async function findTab() {
     // a tab can be named in the address, which lets the popup be opened as a page of its own
     const named = Number(new URLSearchParams(location.search).get('tab'));
-    const tab = named ? await browser.tabs.get(named) : (await browser.tabs.query({ active: true, currentWindow: true }))[0];
+    return named ? await browser.tabs.get(named) : (await browser.tabs.query({ active: true, currentWindow: true }))[0];
+  }
+
+  async function load() {
+    const tab = await opened;
     site = siteOf(tab?.url);
     tabId = tab?.id;
     if (tabId !== undefined) {

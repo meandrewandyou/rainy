@@ -2,20 +2,26 @@ import { browser } from 'wxt/browser';
 import { pickElement } from './overlay/picker';
 import { hide } from './hide';
 import { selectorFor } from './selector';
-import { getSettings, saveSettings, siteOf } from '@/shared/settings';
+import { siteOf } from '@/shared/settings';
+import { getSettings, saveSettings } from './settings';
 
 const site = siteOf(location.href) ?? '';
 
+let style: HTMLStyleElement | undefined;
+
+async function apply() {
+  const selectors = (await getSettings()).hiddenBySite[site] ?? [];
+  if (!style) {
+    style = document.createElement('style');
+    style.setAttribute('data-rainy', '');
+  }
+  // one rule each, so a selector the page can't parse doesn't take the others with it
+  style.textContent = selectors.map((selector) => `${selector} { display: none !important; }`).join('\n');
+  if (!style.isConnected) document.documentElement.append(style);
+}
+
 /** Keeps the things picked by hand hidden, and follows along when that list changes. */
 export async function hidePicked() {
-  const style = document.createElement('style');
-  style.setAttribute('data-rainy', '');
-  const apply = async () => {
-    const selectors = (await getSettings()).hiddenBySite[site] ?? [];
-    // one rule each, so a selector the page can't parse doesn't take the others with it
-    style.textContent = selectors.map((selector) => `${selector} { display: none !important; }`).join('\n');
-    if (!style.isConnected) document.documentElement.append(style);
-  };
   await apply();
   browser.storage.local.onChanged.addListener((changes) => {
     if (changes.hiddenBySite) void apply();
@@ -37,6 +43,7 @@ export async function pick(): Promise<boolean> {
   hide(element);
   pickedHere.push(selector);
   await saveSettings({ hiddenBySite: { ...hiddenBySite, [site]: [...new Set([...(hiddenBySite[site] ?? []), selector])] } });
+  await apply(); // private windows don't hear about changes
   return true;
 }
 
@@ -47,4 +54,5 @@ export async function undoPicked() {
   const left = selectors.filter((selector) => !pickedHere.includes(selector));
   pickedHere = [];
   await saveSettings({ hiddenBySite: left.length ? { ...rest, [site]: left } : rest });
+  await apply();
 }
