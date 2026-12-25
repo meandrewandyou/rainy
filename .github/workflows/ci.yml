@@ -5,12 +5,14 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # the release workflow runs these checks first
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -37,7 +39,7 @@ jobs:
           if-no-files-found: error
 
   browser:
-    name: Browser tests
+    name: Chromium tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -56,3 +58,17 @@ jobs:
           name: browser-test-results
           path: test-results/
           if-no-files-found: ignore
+
+  firefox:
+    name: Firefox tests
+    runs-on: ubuntu-latest # comes with Firefox
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:firefox
+      - run: npm run test:firefox

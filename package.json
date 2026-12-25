@@ -25,6 +25,7 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
+    "test:firefox": "node --test tests/firefox/rainy.test.mjs",
     "test": "npm run test:unit && npm run build && npm run test:e2e",
     "postinstall": "wxt prepare"
   },

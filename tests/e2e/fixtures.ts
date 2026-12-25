@@ -1,7 +1,9 @@
 import { fileURLToPath } from 'node:url';
 import { test as base, chromium, type BrowserContext, type Page, type Worker } from '@playwright/test';
 
-const extension = fileURLToPath(new URL('../../.output/chrome-mv3', import.meta.url));
+// any Chromium build will do, such as opera-mv3
+const build = process.env.RAINY_BUILD ?? 'chrome-mv3';
+const extension = fileURLToPath(new URL(`../../.output/${build}`, import.meta.url));
 
 export const SITE = 'http://localhost:4178';
 export const OTHER_SITE = 'http://127.0.0.1:4178';
