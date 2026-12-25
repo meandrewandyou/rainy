@@ -37,36 +37,40 @@ to all websites because a cookie banner can show up on any of them.
   also run their own code on the page, which the guard doesn't see.
 - When a pay wall sits in a frame, Rainy can't look through its settings for a free way out. It then only calls the
   wall out if it offers no settings, or says itself that going without tracking costs money.
-- The automated tests run in Chromium. The Firefox and Opera builds haven't been tried in those browsers yet.
+- CI tests Rainy in Chromium and Firefox. Opera is tested by hand before a release.
 
 ## Install
 
-Rainy isn't in the browser stores yet, so build it first. You need Node 22.13 or newer (but not 23).
+Rainy isn't in the browser stores yet. Download the zip for your browser from the
+[latest release](https://github.com/meandrewandyou/rainy/releases/latest) and unzip it. Keep the folder where it is
+afterwards, as the browser runs Rainy from there.
 
-```sh
-npm ci
-npm run build:all
-```
-
-- **Chrome:** open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick
-  `.output/chrome-mv3`.
-- **Opera:** do the same at `opera://extensions` with `.output/opera-mv3`.
+- **Chrome:** open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick the folder.
+- **Opera:** open `opera://extensions` and do the same.
 - **Firefox 140 or newer:** open `about:debugging#/runtime/this-firefox`, choose "Load Temporary Add-on" and pick
-  `.output/firefox-mv3/manifest.json`. Firefox removes it when it closes.
+  `manifest.json` in the folder. Firefox removes it when it closes, because the build isn't signed by Mozilla yet.
 
-`.output` is a hidden folder. In the macOS file picker, press Cmd+Shift+. to see it.
+Installed this way, Rainy doesn't update itself. To update, replace the folder's contents with a newer release and
+press the reload button on the extensions page.
 
 ## Develop
 
 ```sh
+npm ci                            # needs Node 22.13 or newer, but not 23
 npm run dev                       # Chrome, reloading as you save
 npm run dev:firefox
 npx playwright install chromium   # once, for the browser tests
 npm test                          # unit tests, then Chromium with the extension loaded
+npm run test:firefox              # the same scenarios in your installed Firefox, after build:firefox
 npm run check                     # types
+npm run build:all                 # .output/chrome-mv3, firefox-mv3 and opera-mv3
 ```
 
-To test with a Chromium you already have, set `RAINY_CHROMIUM` to its path.
+To test with a Chromium you already have, set `RAINY_CHROMIUM` to its path. That's also how to test in Opera, together
+with `RAINY_BUILD=opera-mv3`.
+
+To release a version, raise `version` in `package.json`, commit, and push a tag such as `v0.2.0`. CI tests it and
+attaches the builds to a new release.
 
 | Where | What |
 | --- | --- |

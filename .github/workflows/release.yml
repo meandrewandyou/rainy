@@ -1,0 +1,40 @@
+name: Release
+
+# Push a tag like v0.2.0 (matching package.json) to publish the builds for that version.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Check that the tag matches package.json
+        run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+      - run: npm ci
+      - run: npm run zip
+      - name: Add checksums
+        working-directory: .output
+        run: sha256sum rainy-*.zip > SHA256SUMS.txt
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Rainy ${GITHUB_REF_NAME#v}"
+          --notes-file docs/release-notes.md --generate-notes
+          .output/rainy-*-chrome.zip .output/rainy-*-firefox.zip .output/rainy-*-opera.zip .output/SHA256SUMS.txt
