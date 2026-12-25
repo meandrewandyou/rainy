@@ -4,6 +4,13 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/meandrewandyou/rainy.git"
+  },
+  "engines": {
+    "node": "^22.13.0 || >=24.0.0"
+  },
   "scripts": {
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox",
@@ -12,6 +19,8 @@
     "build:opera": "wxt build -b opera",
     "build:all": "npm run build && npm run build:firefox && npm run build:opera",
     "zip": "wxt zip && wxt zip -b firefox && wxt zip -b opera",
+    "lint:firefox": "npx --yes addons-linter@10.18.0 .output/firefox-mv3",
+    "screenshots": "npm run build && node scripts/screenshots.mjs",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
