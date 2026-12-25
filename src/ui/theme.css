@@ -1,0 +1,100 @@
+/* The sky just after the rain, seen through glass. Shared by the popup and the settings page. */
+@import 'tailwindcss' source(none);
+@source '../**/*.svelte';
+
+:root {
+  color-scheme: light dark;
+  --ink: #0b2c4d;
+  --ink-soft: #2c5377;
+  --zenith: #63b0ec;
+  --mid: #a5d5f7;
+  --horizon: #eef8ff;
+  --sun: #fff6d8;
+  --glow: rgb(255 255 255 / 0.5);
+  --cloud: rgb(255 255 255 / 0.85);
+  --glass: rgb(255 255 255 / 0.42);
+  --glass-strong: rgb(255 255 255 / 0.62);
+  --rim: rgb(255 255 255 / 0.75);
+  --shade: rgb(18 78 134 / 0.16);
+  --accent: #0a5fb4;
+  --on-accent: #fff;
+  --track: rgb(11 44 77 / 0.24);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #eaf5ff;
+    --ink-soft: #b4d0ea;
+    --zenith: #0d2a4a;
+    --mid: #1c4e7e;
+    --horizon: #3f7eaf;
+    --sun: rgb(214 236 255 / 0.55);
+    --glow: rgb(140 196 242 / 0.2);
+    --cloud: rgb(160 200 235 / 0.22);
+    --glass: rgb(16 48 82 / 0.42);
+    --glass-strong: rgb(120 180 230 / 0.24);
+    --rim: rgb(200 228 255 / 0.22);
+    --shade: rgb(2 14 28 / 0.35);
+    --accent: #8fd0ff;
+    --on-accent: #06233f;
+    --track: rgb(234 245 255 / 0.24);
+  }
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-rim: var(--rim);
+  --color-shade: var(--shade);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-track: var(--track);
+  --animate-drift: drift 46s ease-in-out infinite alternate;
+  --animate-condense: condense 1.4s ease-out;
+}
+@keyframes drift { to { transform: translateX(70px); } }
+@keyframes condense { from { opacity: 0; scale: 0.2; } }
+
+/* Outside any layer, to win over the smaller body font Chrome gives extension pages */
+body { font: 400 15px/1.45 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif; letter-spacing: -0.006em; color: var(--ink); }
+
+@layer base {
+  a { text-decoration: underline; text-underline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+}
+
+/* Paint that would be unreadable as utility classes */
+@utility rim {
+  box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px color-mix(in srgb, var(--rim) 45%, transparent);
+}
+@utility glass {
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px color-mix(in srgb, var(--rim) 45%, transparent),
+    0 10px 30px -10px var(--shade);
+}
+@utility glass-chosen {
+  background: var(--glass-strong);
+  box-shadow: inset 0 0 0 2px var(--accent), 0 10px 30px -10px var(--shade);
+}
+@utility sky {
+  background: linear-gradient(178deg, var(--zenith), var(--mid) 46%, var(--horizon));
+}
+@utility sun {
+  background: radial-gradient(circle, var(--sun) 6%, var(--glow) 34%, transparent 68%);
+}
+@utility cloud {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(22px);
+  background: radial-gradient(closest-side, var(--cloud), transparent);
+}
+@utility drop {
+  position: absolute;
+  border-radius: 48% 48% 52% 52% / 44% 44% 56% 56%;
+  background: radial-gradient(circle at 34% 24%, rgb(255 255 255 / 0.95) 0 9%, transparent 22%),
+    linear-gradient(160deg, rgb(13 70 125 / 0.2), rgb(255 255 255 / 0.4) 78%);
+  box-shadow: inset 0 -1px 1.5px rgb(255 255 255 / 0.75), inset 0 1px 1.5px rgb(10 58 106 / 0.22),
+    0 1.5px 2.5px rgb(10 58 106 / 0.2);
+}

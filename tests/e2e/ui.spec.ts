@@ -40,3 +40,24 @@ test('"Only hide" never clicks', async ({ context, extensionId }) => {
   await expect(page.locator('#onetrust-banner-sdk')).toBeHidden();
   expect(await page.evaluate(() => (window as any).clicks)).toEqual([]);
 });
+
+test('drops run down the glass a few at a time, vanish, and form again', async ({ context, extensionId }) => {
+  const settings = await context.newPage();
+  await settings.goto(`chrome-extension://${extensionId}/options.html`);
+  const running = () => settings.evaluate(() => document.getAnimations().filter(({ id }) => id === 'run').length);
+  await expect.poll(running).toBeGreaterThan(1);
+  const drops = settings.locator('i.drop');
+  await expect(settings.locator('i.drop.motion-safe\\:animate-condense').first()).toBeAttached({ timeout: 20_000 });
+  await expect(drops).toHaveCount(17);
+});
+
+test('drops keep still for people who ask for less motion', async ({ context, extensionId }) => {
+  const settings = await context.newPage();
+  await settings.emulateMedia({ reducedMotion: 'reduce' });
+  await settings.goto(`chrome-extension://${extensionId}/options.html`);
+  await expect(settings.locator('i.drop')).toHaveCount(17);
+  // Chrome would shrink this to 12px if it could
+  await expect(settings.locator('body')).toHaveCSS('font-size', '15px');
+  await settings.waitForTimeout(3000);
+  expect(await settings.evaluate(() => document.getAnimations().length)).toBe(0);
+});

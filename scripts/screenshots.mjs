@@ -26,7 +26,7 @@ async function popup(sample, title, colorScheme = 'light') {
   await page.goto(`${site}/${sample}.html`);
   const tab = await worker.evaluate(async (url) => (await chrome.tabs.query({})).find((t) => t.url === url).id, page.url());
   const view = await context.newPage();
-  await view.emulateMedia({ colorScheme });
+  await view.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
   await view.setViewportSize({ width: 340, height: 360 });
   await view.goto(`chrome-extension://${extensionId}/popup.html?tab=${tab}`);
   await view.getByRole('heading', { name: title }).waitFor();

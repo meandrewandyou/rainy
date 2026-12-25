@@ -1,3 +1,4 @@
+import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'wxt';
 import { alias } from './config/autoconsent.ts';
 
@@ -7,7 +8,7 @@ export default defineConfig({
   publicDir: 'public',
   modules: ['@wxt-dev/module-svelte'],
   manifestVersion: 3,
-  vite: () => ({ resolve: { alias } }),
+  vite: () => ({ plugins: [tailwindcss()], resolve: { alias } }),
   manifest: ({ browser }) => ({
     name: 'Rainy',
     description:

@@ -3,10 +3,11 @@
   import type { PageStatus, RainyOrder, Weather } from '@/shared/messages';
   import { siteOf, withItem, withoutItem } from '@/shared/settings';
   import { getStatus, onStatusChange } from '@/shared/status';
+  import Button from '@/ui/Button.svelte';
   import Sky from '@/ui/Sky.svelte';
   import Switch from '@/ui/Switch.svelte';
   import { liveSettings } from '@/ui/settings.svelte';
-  import '@/ui/sky.css';
+  import '@/ui/theme.css';
 
   const NEWS: Record<Weather | 'off' | 'elsewhere', [title: string, detail: string]> = {
     clear: ['Clear skies', 'No cookie banner on this page.'],
@@ -66,51 +67,35 @@
 <Sky weather={news === 'elsewhere' ? 'clear' : news} />
 
 {#if loaded && settings.ready}
-  <main>
-    <header>
-      <h1>{NEWS[news][0]}</h1>
-      <p>{NEWS[news][1]}</p>
+  <main class="flex min-h-85 flex-col p-5">
+    <header class="mb-auto px-1 pt-14.5 pb-7">
+      <h1 class="text-[32px] leading-[1.08] font-bold tracking-[-0.028em] text-balance">{NEWS[news][0]}</h1>
+      <p class="mt-2 text-pretty">{NEWS[news][1]}</p>
     </header>
 
     {#if site}
-      <section class="glass">
-        <div class="row">
-          <div class="site">
-            <strong>{site}</strong>
-            <span>{off ? 'Rainy is off' : 'Rainy is on'}</span>
+      <section class="glass grid gap-3.5 rounded-3xl p-4">
+        <div class="flex items-center justify-between gap-4">
+          <div class="min-w-0">
+            <strong class="block truncate font-semibold">{site}</strong>
+            <span class="text-[13px] text-ink-soft">{off ? 'Rainy is off' : 'Rainy is on'}</span>
           </div>
           <Switch checked={!off} label="Rainy on {site}" onchange={setOn} />
         </div>
         {#if needsReload}
-          <button class="button main" onclick={reload}>Reload page to apply</button>
+          <Button main onclick={reload}>Reload page to apply</Button>
         {:else if !off}
           {#if status?.canUndo}
-            <button class="button" onclick={() => order({ type: 'rainy:undo' })}>Show the banner again</button>
+            <Button onclick={() => order({ type: 'rainy:undo' })}>Show the banner again</Button>
           {/if}
-          <button class="button" onclick={pick}>Hide something yourself</button>
+          <Button onclick={pick}>Hide something yourself</Button>
         {/if}
       </section>
     {/if}
 
-    <footer>
-      <span>Rainy</span>
-      <button onclick={() => browser.runtime.openOptionsPage()}>Settings</button>
+    <footer class="flex justify-between px-1 pt-4 text-[13px]">
+      <span class="font-semibold">Rainy</span>
+      <button class="cursor-pointer underline underline-offset-3" onclick={() => browser.runtime.openOptionsPage()}>Settings</button>
     </footer>
   </main>
 {/if}
-
-<style>
-  :global(body) { width: 340px; min-height: 340px; }
-  main { display: flex; flex-direction: column; min-height: 340px; padding: 20px; }
-  header { padding: 58px 4px 28px; margin-bottom: auto; }
-  h1 { font-size: 32px; line-height: 1.08; font-weight: 700; letter-spacing: -0.028em; text-wrap: balance; }
-  header p { margin-top: 8px; color: var(--ink); text-wrap: pretty; }
-  section { display: grid; gap: 14px; padding: 16px; border-radius: 24px; }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .site { min-width: 0; }
-  .site strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-  .site span { font-size: 13px; color: var(--ink-soft); }
-  footer { display: flex; justify-content: space-between; padding: 16px 4px 0; font-size: 13px; }
-  footer span { font-weight: 600; }
-  footer button { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-</style>
